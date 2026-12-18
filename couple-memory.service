@@ -1,0 +1,23 @@
+# Servicio de usuario systemd.
+# Instalar:
+#   mkdir -p ~/.config/systemd/user
+#   cp couple-memory.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now couple-memory
+#   loginctl enable-linger $USER     # para que siga corriendo sin sesión iniciada
+# Logs:  journalctl --user -u couple-memory -f
+[Unit]
+Description=Couple Memory (bot de Telegram + avisos, datos en Firebase)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/ezequiel/Escritorio/DEV/couple-memory
+ExecStart=/home/ezequiel/Escritorio/DEV/couple-memory/.venv/bin/python -m app.main
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target

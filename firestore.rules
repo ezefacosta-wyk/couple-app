@@ -1,0 +1,25 @@
+rules_version = '2';
+// Reglas de Couple Memory. Pegalas en Firebase → Firestore Database → Reglas → Publicar.
+// Solo entran los mails que el bot publicó en config/members (MEMBER_A_EMAIL y MEMBER_B_EMAIL del .env).
+// El bot de la PC usa la cuenta de servicio, que no pasa por estas reglas.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isMember() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email.lower()
+           in get(/databases/$(database)/documents/config/members).data.emails;
+    }
+
+    // Lo escribe solo la PC; la web lo lee.
+    match /config/{doc}   { allow read: if isMember(); }
+    match /meta/{doc}     { allow read: if isMember(); }
+    match /holidays/{doc} { allow read: if isMember(); }
+
+    // Datos de la casa: los dos leen y escriben.
+    match /{col}/{doc} {
+      allow read, write: if isMember()
+        && col in ['events', 'templates', 'tasks', 'reminders', 'items', 'activity', 'seen', 'requests'];
+    }
+  }
+}

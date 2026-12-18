@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#c8553d">
+  <title>Couple Memory</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Casa">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Login -->
+  <section id="login" class="login hidden">
+    <div class="login-card">
+      <img src="icon.svg" alt="" class="login-logo">
+      <h1>Couple Memory</h1>
+      <p class="muted">Entrá con tu cuenta</p>
+      <form id="login-form">
+        <input id="login-email" type="email" placeholder="Tu email" autocomplete="username" inputmode="email" required>
+        <input id="login-pass" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+        <button class="btn primary" type="submit">Entrar</button>
+        <p id="login-error" class="error" role="alert"></p>
+        <p class="login-links">
+          <button type="button" id="login-reset" class="link">Olvidé mi contraseña</button>
+          <button type="button" id="login-out" class="link hidden">Usar otra cuenta</button>
+        </p>
+      </form>
+    </div>
+  </section>
+
+  <!-- App -->
+  <div id="app" class="app hidden">
+    <header class="topbar">
+      <div class="brand-sm"><img src="icon.svg" alt=""><span>Couple Memory</span></div>
+      <button class="bell" data-act="activity" aria-label="Novedades">
+        <span data-icon="bell"></span><b class="badge bell-badge hidden"></b>
+      </button>
+    </header>
+
+    <nav class="nav" aria-label="Secciones">
+      <div class="brand"><img src="icon.svg" alt=""><span>Couple Memory</span></div>
+      <button data-view="home" class="nav-btn"><span class="ico" data-icon="home"></span><span>Inicio</span></button>
+      <button data-view="calendar" class="nav-btn"><span class="ico" data-icon="calendar"></span><span>Calendario</span></button>
+      <button data-view="tasks" class="nav-btn"><span class="ico" data-icon="check"></span><span>Tareas</span></button>
+      <button data-view="shopping" class="nav-btn"><span class="ico" data-icon="cart"></span><span>Compras</span><b id="shop-badge" class="badge hidden"></b></button>
+      <button data-act="activity" class="nav-btn nav-activity"><span class="ico" data-icon="bell"></span><span>Novedades</span><b class="badge bell-badge hidden"></b></button>
+      <div class="nav-foot">
+        <span id="me-chip" class="me-chip"></span>
+        <button id="logout" class="link" title="Salir"><span data-icon="logout"></span></button>
+      </div>
+    </nav>
+
+    <main id="view" class="view" aria-live="polite"></main>
+    <button id="fab" class="fab"><span data-icon="plus"></span><span id="fab-label">Evento</span></button>
+  </div>
+
+  <!-- Capas -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" id="modal-card"></div>
+  </div>
+  <aside id="drawer" class="drawer hidden" aria-label="Novedades">
+    <div class="drawer-card" id="drawer-card"></div>
+  </aside>
+  <div id="live" class="live" aria-live="polite"></div>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

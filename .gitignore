@@ -1,0 +1,10 @@
+.env
+firebase-key.json
+*firebase-adminsdk*.json
+data/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+backups/
+node_modules/
