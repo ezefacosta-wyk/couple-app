@@ -1,10 +1,9 @@
-# Publica la carpeta web/ en GitHub Pages cada vez que hacés push a main.
-# En el repo: Settings → Pages → Source: "GitHub Actions".
+# Opcional: publica solo la carpeta web/ (URL sin /web/).
+# Hoy Pages está en "Deploy from a branch" (se publica la raíz y index.html redirige a web/), así que
+# este workflow queda manual. Para usarlo: Settings → Pages → Source: "GitHub Actions" y, si querés que
+# corra solo en cada push, agregá de nuevo:  push: { branches: [main], paths: ["web/**"] }
 name: Publicar web
 on:
-  push:
-    branches: [main]
-    paths: ["web/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 permissions:
   contents: read

@@ -80,14 +80,10 @@ Si usás ProcMon, sumalo a su `config.toml` para vigilarlo.
 
 ### 3. La web en GitHub Pages
 
-El código está en https://github.com/ezefacosta-wyk/couple-app y la web se publica sola con el workflow `.github/workflows/pages.yml`: cada push a `main` que toque `web/` la vuelve a publicar (pestaña **Actions** para ver el progreso).
+El código está en https://github.com/ezefacosta-wyk/couple-app. Pages está en **Deploy from a branch (main, raíz)**: cada push a `main` se publica solo en uno o dos minutos (pestaña **Actions** → "pages build and deployment").
 
-- Primera vez: en el repo, **Settings → Pages → Source: GitHub Actions**.
-- Queda en **https://ezefacosta-wyk.github.io/couple-app/**. Poné esa URL en `WEB_URL` del `.env` para que el bot la muestre en `/start`.
-- Después de completar `web/firebase-config.js`, subilo:
-  ```bash
-  git add web/firebase-config.js && git commit -m "Config de Firebase" && git push
-  ```
+- La app queda en **https://ezefacosta-wyk.github.io/couple-app/** (el `index.html` de la raíz redirige a `web/`). Poné esa URL en `WEB_URL` del `.env` para que el bot la muestre en `/start`.
+- `web/firebase-config.js` solo exporta los datos del proyecto: si los volvés a copiar de la consola, no pegues el `import … from "firebase/app"`.
 - Antes de cada push revisá con `git status` que **no** aparezcan `.env` ni `firebase-key.json` (están en `.gitignore`, pero conviene mirar).
 
 ### 4. Instalar como app
