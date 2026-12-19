@@ -14,7 +14,7 @@ const ALERTS = [["", "Sin aviso"], ["0", "A la hora"], ["15", "15 min antes"], [
   ["60", "1 h antes"], ["120", "2 h antes"], ["1440", "1 día antes"], ["2880", "2 días antes"]];
 const KIND_LABEL = { inamovible: "Feriado", trasladable: "Feriado (trasladable)", puente: "No laborable (puente)", "no laborable": "No laborable" };
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
-const POLL_MS = 8000;
+const POLL_MS = 2000;                 // la consulta es local (caché en vivo): no cuesta lecturas
 
 const S = {
   me: null, members: [], bot: false,
@@ -1218,6 +1218,8 @@ addEventListener("scroll", () => {
 
 /* ================================================================ ciclo de vida */
 setInterval(poll, POLL_MS);
+// una escritura que Firestore rechazó (sin permiso, etc.): avisar y volver a mostrar los datos reales
+window.addEventListener("cm-write-error", (e) => { toast(`⚠️ No se pudo guardar: ${e.detail?.message || "error"}`, { ms: 4000 }); setTimeout(refresh, 400); });
 setInterval(() => {                    // refresco de fondo (cambios de fecha, avisos ya enviados, etc.)
   if (!S.me || document.hidden || !$("#modal").classList.contains("hidden")) return;
   const a = document.activeElement;

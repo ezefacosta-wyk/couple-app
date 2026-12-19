@@ -2,10 +2,20 @@
 import assert from "node:assert/strict";
 import { writeFileSync, readFileSync, existsSync } from "node:fs";
 import { createApi, MemoryStore, parseItems, calcRemindAt, addMonths } from "../../web/data.js";
+import { LiveStore, defaultSpecs } from "../../web/live-store.js";
+import { fakeBackend } from "./fake-backend.mjs";
+
+// LIVE=1: corre todo sobre la caché en vivo (live-store.js) en vez de la base en memoria directa
+const LIVE = process.env.LIVE === "1";
 
 const members = [{ key: "a", name: "Ezequiel", emoji: "🧉", email: "a@x.com" }, { key: "b", name: "Sofi", emoji: "🌻", email: "b@x.com" }];
-const store = new MemoryStore();
 const tz = "America/Argentina/Buenos_Aires";
+const backing = new MemoryStore();
+const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date());
+const fb = LIVE ? fakeBackend(backing, { rtt: 5 }) : null;
+const writeErrors = [];
+const store = LIVE ? new LiveStore(fb, defaultSpecs(todayStr), { onWriteError: (e) => writeErrors.push(e) }).start() : backing;
+const settle = async () => { if (LIVE) { while (store.pending) await new Promise((r) => setTimeout(r, 5)); await new Promise((r) => setTimeout(r, 30)); } };
 const A = createApi({ store, members, meKey: "a", tz });
 const B = createApi({ store, members, meKey: "b", tz });
 const a = (p, o) => A.call(p, o), b = (p, o) => B.call(p, o);
@@ -135,10 +145,22 @@ if (pyFile && existsSync(pyFile)) {
   ok("lee datos creados por el bot de Python");
 }
 
+if (LIVE) {
+  await settle();
+  assert.deepEqual(writeErrors, []);
+  // lo que quedó en memoria coincide con lo que llegó al "servidor"
+  for (const c of ["items", "tasks", "events", "templates"]) {
+    const live = (await store.query(c, defaultSpecs(todayStr)[c].filters || [])).map((d) => d.id).sort();
+    const srv = (await backing.query(c, defaultSpecs(todayStr)[c].filters || [])).map((d) => d.id).sort();
+    assert.deepEqual(live, srv, c);
+  }
+  ok(`caché en vivo consistente con el servidor (${fb.stats.server} viajes al servidor)`);
+}
+
 // exporta lo cargado para que Python lo procese
 if (process.argv[2]) {
   const out = {};
-  for (const [c, m] of Object.entries(store.data)) out[c] = Object.fromEntries(m);
+  for (const [c, m] of Object.entries(backing.data)) out[c] = Object.fromEntries(m);
   writeFileSync(process.argv[2], JSON.stringify(out));
 }
 console.log(`\n${n} grupos OK`);

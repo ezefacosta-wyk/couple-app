@@ -12,6 +12,7 @@ Web + bot de Telegram para organizar la casa en pareja: **calendario compartido*
 ```
 
 - **La web** es estática: está en GitHub Pages y habla directo con Firestore. Funciona desde cualquier lado, **aunque la PC esté apagada**, y se instala como app en Android y iPhone.
+  Mantiene los datos en vivo en memoria (`web/live-store.js`, escuchas de Firestore): abre al instante con lo que quedó guardado en el teléfono, se actualiza sola cuando llegan cambios, y lo que cargás aparece en pantalla sin esperar al servidor (se confirma en segundo plano). Solo lo viejo —meses anteriores al pasado, tareas ya hechas— se consulta al servidor cuando lo pedís.
 - **La PC** corre solo el bot de Telegram, los avisos (recordatorios, resumen diario, inicio de mes) y un puente que escucha Firestore: cuando alguien pide una compra urgente o asigna una tarea desde la web, la PC manda el mensaje por Telegram. Si estaba apagada, lo manda al volver (si no pasaron más de 12 h).
 
 ```
@@ -146,6 +147,6 @@ El plan gratuito de Firebase (Spark) alcanza de sobra para dos personas: 50.000 
 ```bash
 ./backup.sh            # copia de Firestore a backups/*.json (guarda las últimas 30)
 .venv/bin/pip install pytest && .venv/bin/python -m pytest -q     # tests de Python (+ los de la web si hay Node)
-node tests/web/test_data.mjs                                      # tests de la web
+node tests/web/test_data.mjs && LIVE=1 node tests/web/test_data.mjs && node tests/web/test_live.mjs   # tests de la web
 ```
 Para respaldar todos los días: `crontab -e` → `0 4 * * * ~/Escritorio/DEV/couple-app/couple-memory/backup.sh`

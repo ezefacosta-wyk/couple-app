@@ -1,6 +1,6 @@
 // Service worker mínimo: permite instalar la web como app. Red primero, caché solo de los archivos propios
 // (Firebase/Firestore van directo a la red: tienen su propia caché).
-const CACHE = "couple-memory-v4";
+const CACHE = "couple-memory-v5";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(
   caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));

@@ -3,10 +3,11 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, addDoc, getDoc, setDoc, updateDoc,
-  deleteDoc, getDocs, query, where, orderBy, limit as qLimit }
+  deleteDoc, getDocs, query, where, orderBy, limit as qLimit, onSnapshot }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { createApi, HttpError } from "./data.js";
+import { LiveStore, defaultSpecs } from "./live-store.js";
 
 export const configured = !String(firebaseConfig.projectId || "").includes("COMPLETAR");
 const app = configured ? initializeApp(firebaseConfig) : null;
@@ -37,6 +38,27 @@ export const store = {
   }),
 };
 
+/* Backend para la caché en vivo (live-store.js): escuchas + escrituras directas */
+function buildQuery(c, { filters = [], order = null, desc = false, limit = null } = {}) {
+  const parts = filters.map(([f, op, v]) => where(f, op, v));
+  if (order) parts.push(orderBy(order, desc ? "desc" : "asc"));
+  if (limit) parts.push(qLimit(limit));
+  return query(collection(fs, c), ...parts);
+}
+const backend = {
+  subscribe: (c, spec, onDocs, onError) => onSnapshot(buildQuery(c, spec),
+    (snap) => onDocs(snap.docs.map((s) => ({ ...s.data(), id: s.id }))), (e) => onError(wrap(e))),
+  newId: (c) => doc(collection(fs, c)).id,
+  set: (c, id, d, merge) => setDoc(doc(fs, c, String(id)), d, { merge }).catch((e) => { throw wrap(e); }),
+  update: (c, id, d) => store.update(c, id, d),
+  delete: (c, id) => store.delete(c, id),
+  get: (c, id) => store.get(c, id),
+  query: (c, f, o, d, l) => store.query(c, f, o, d, l),
+};
+const todayIn = (tz) => new Intl.DateTimeFormat("en-CA", { timeZone: tz || "America/Argentina/Buenos_Aires" }).format(new Date());
+let live = null;
+const writeError = (e) => window.dispatchEvent(new CustomEvent("cm-write-error", { detail: wrap(e) }));
+
 /* Estado de la sesión: { user, members, bot, api, error } */
 let current = null;
 const listeners = new Set();
@@ -44,19 +66,30 @@ export function onSession(fn) { listeners.add(fn); if (current) fn(current); ret
 function emit(s) { current = s; listeners.forEach((fn) => fn(s)); }
 
 async function buildSession(user) {
+  live?.stop(); live = null;
   if (!user) return { user: null, members: [], bot: false, api: null, error: null };
   try {
-    const cfg = await store.get("config", "members");
+    // primero solo la config (si la cuenta no está habilitada, las reglas lo rechazan acá)
+    live = new LiveStore(backend, defaultSpecs(todayIn()), { onWriteError: writeError,
+      onChange: (col) => window.dispatchEvent(new CustomEvent("cm-change", { detail: col })) });
+    const cfg = await live.get("config", "members");
     if (!cfg) return { user, members: [], bot: false, api: null,
       error: "Falta la configuración: arrancá el bot en la PC una vez para que la publique." };
     const email = (user.email || "").toLowerCase();
     const m = cfg.members.find((x) => (x.email || "").toLowerCase() === email);
-    if (!m) return { user, members: cfg.members, bot: !!cfg.bot, api: null, error: `${email} no está habilitado` };
-    const api = createApi({ store, members: cfg.members, meKey: m.key, tz: cfg.timezone,
+    if (!m) { live.stop(); return { user, members: cfg.members, bot: !!cfg.bot, api: null, error: `${email} no está habilitado` }; }
+    if (cfg.timezone) live.specs = defaultSpecs(todayIn(cfg.timezone));
+    live.start();                       // el resto de las colecciones, todas en paralelo
+    const api = createApi({ store: live, members: cfg.members, meKey: m.key, tz: cfg.timezone,
       notifyPartnerOnEvent: cfg.notify_partner_on_event !== false });
     return { user, members: cfg.members, bot: !!cfg.bot, api, error: null };
   } catch (e) {
-    return { user, members: [], bot: false, api: null, error: wrap(e).message };
+    live?.stop(); live = null;
+    const err = wrap(e);
+    return { user, members: [], bot: false, api: null,
+      error: err.status === 403
+        ? `${(user.email || "").toLowerCase()} no está habilitado (o el bot de la PC todavía no publicó la configuración)`
+        : err.message };
   }
 }
 
