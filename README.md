@@ -68,16 +68,20 @@ Al arrancar, la PC publica en Firestore quién puede entrar (los dos emails del 
 2. Arrancá y mandale `/start` al bot desde cada celular. Como todavía no están autorizados, el bot responde **con el ID de cada uno**.
 3. Poné esos IDs en `MEMBER_A_TELEGRAM_ID` y `MEMBER_B_TELEGRAM_ID` y reiniciá.
 
-**Como servicio (arranca solo con la PC):**
+**Como servicio (arranca solo al prender la PC):**
 ```bash
-mkdir -p ~/.config/systemd/user
-cp couple-memory.service ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now couple-memory
-loginctl enable-linger $USER
+./install-service.sh          # cierra un ./run.sh abierto, instala y arranca el servicio, activa linger
 journalctl --user -u couple-memory -f      # logs
+systemctl --user restart couple-memory     # reiniciar (por ejemplo después de un git pull)
 ```
-Si usás ProcMon, sumalo a su `config.toml` para vigilarlo.
+Una vez instalado, no lo arranques también con `./run.sh`: el programa no deja correr dos instancias a la vez (dos bots con el mismo token se pisan en Telegram).
+Si la PC arranca sin red, el bot reintenta solo hasta conectar. Mientras el bot y los avisos andan bien, se actualiza `data/heartbeat` cada minuto.
+
+**ProcMon:** vigilá la unidad `couple-memory.service` con `scope = "user"` y el latido:
+```toml
+heartbeat_file = "~/Escritorio/DEV/couple-app/couple-memory/data/heartbeat"
+heartbeat_max_age = 600
+```
 
 ### 3. La web en GitHub Pages
 

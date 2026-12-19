@@ -1,23 +1,22 @@
-# Servicio de usuario systemd.
-# Instalar:
-#   mkdir -p ~/.config/systemd/user
-#   cp couple-memory.service ~/.config/systemd/user/
-#   systemctl --user daemon-reload
-#   systemctl --user enable --now couple-memory
-#   loginctl enable-linger $USER     # para que siga corriendo sin sesión iniciada
+# Servicio de usuario systemd. Lo instala install-service.sh (que además pone la ruta correcta).
+# A mano:
+#   mkdir -p ~/.config/systemd/user && cp couple-memory.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload && systemctl --user enable --now couple-memory
+#   loginctl enable-linger $USER     # para que arranque al prender la PC, sin iniciar sesión
 # Logs:  journalctl --user -u couple-memory -f
 [Unit]
 Description=Couple Memory (bot de Telegram + avisos, datos en Firebase)
-After=network-online.target
-Wants=network-online.target
+# nunca dejar de reintentar (si arranca sin red o falla, vuelve a probar cada 10 s)
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
-WorkingDirectory=/home/ezequiel/Escritorio/DEV/couple-memory
-ExecStart=/home/ezequiel/Escritorio/DEV/couple-memory/.venv/bin/python -m app.main
+WorkingDirectory=/home/ezequiel/Escritorio/DEV/couple-app/couple-memory
+ExecStart=/home/ezequiel/Escritorio/DEV/couple-app/couple-memory/.venv/bin/python -m app.main
 Restart=always
-RestartSec=5
+RestartSec=10
 Environment=PYTHONUNBUFFERED=1
+TimeoutStopSec=20
 
 [Install]
 WantedBy=default.target
