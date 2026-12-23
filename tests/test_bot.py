@@ -120,3 +120,23 @@ def test_compras():
     move = kb.inline_keyboard[0][1].callback_data
     run(bot.on_button, data=move)
     assert any(i["name"] == "Detergente" for i in repo.list_items("mensual", repo.next_ym()))
+
+
+def test_urgente_doble_toque_y_aviso_al_desmarcar(monkeypatch):
+    SENT.clear()
+    run(bot.cmd_urgente, "/urgente pan para pancho")
+    t, kb = run(bot.cmd_urgente, "/urgente")
+    tog = next(b[0].callback_data for b in kb.inline_keyboard if "Pan para pancho" in b[0].text)
+    iid = tog.split(":")[2]
+    SENT.clear()
+    run(bot.on_button, uid=222, data=tog)                       # Flor lo compra
+    assert repo.get_item(iid)["checked"] is True
+    assert any("compró" in s[1] for s in SENT)
+    run(bot.on_button, uid=222, data=tog)                       # segundo toque enseguida: se ignora
+    assert repo.get_item(iid)["checked"] is True, "un doble toque no lo desmarca"
+    # pasado el margen, tocar de nuevo sí desmarca, y se avisa
+    monkeypatch.setattr(bot, "TOGGLE_GUARD_S", 0)
+    SENT.clear()
+    t, kb = run(bot.on_button, uid=222, data=tog)
+    assert repo.get_item(iid)["checked"] is False
+    assert any("desmarcó" in s[1] and "sigue pendiente" in s[1] for s in SENT)

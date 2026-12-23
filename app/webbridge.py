@@ -64,6 +64,9 @@ def notify_text(actor: str | None, n: dict) -> str | None:
                 f"{esc(n.get('names', ''))}\n/urgente para ver la lista")
     if t == "low":
         return f"🧴 {who} anotó que se está terminando: {esc(n.get('names', ''))}"
+    if t in ("bought", "unbought"):
+        from .bot import urgent_toggle_text
+        return urgent_toggle_text(m.name if m else "Alguien", n.get("name", ""), t == "bought")
     if t == "moved_urgent":
         return f"🚨 {who} pasó a compra urgente de hoy: <b>{esc(n.get('name', ''))}</b>"
     log.warning("Aviso desconocido: %s", n)

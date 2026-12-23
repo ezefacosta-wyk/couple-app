@@ -455,7 +455,9 @@ export function createApi({ store, members, meKey, tz = "America/Argentina/Bueno
     const checked = !cur.checked;
     await store.update("items", p.id, { checked, checked_by: checked ? me.key : null });
     const it = await store.get("items", p.id);
-    await log("item", checked ? "checked" : "unchecked", it.name, listLabel(it.list, it.period), p.id, shopView(it.list, it.period));
+    // compras urgentes: avisarle a la pareja que ya se compró (o que se desmarcó y sigue pendiente)
+    const notify = it.list === "urgente" ? { type: checked ? "bought" : "unbought", target: partnerOf(me.key), name: it.name } : null;
+    await log("item", checked ? "checked" : "unchecked", it.name, listLabel(it.list, it.period), p.id, shopView(it.list, it.period), notify);
     return it;
   });
   route("POST", "/shopping/:id/move", async (_q, b, p) => {

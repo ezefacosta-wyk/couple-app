@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import re
+import time
 from datetime import date, datetime, timedelta
 from functools import wraps
 from html import escape as esc
@@ -380,8 +381,9 @@ def render_list(list_name: str, period: str | None):
     else:
         for i in items[:60]:
             q = f" ×{i['qty']}" if i["qty"] else ""
-            rows.append([Btn(f"{'☑️' if i['checked'] else '▫️'} {_short(i['name'] + q, 30)}",
-                             callback_data=f"s:t:{i['id']}")])
+            label = (f"☑️ {_short(i['name'] + q, 24)} · ↩️" if i["checked"]   # tocar de nuevo = desmarcar
+                     else f"▫️ {_short(i['name'] + q, 30)}")
+            rows.append([Btn(label, callback_data=f"s:t:{i['id']}")])
     if any(i["checked"] for i in items):
         rows.append([Btn("🧹 Borrar los marcados", callback_data=f"s:c:{code}:{period or '-'}")])
     return "\n".join(lines), Kb(rows)
@@ -469,6 +471,17 @@ async def cmd_novedades(update, ctx, m):
     await reply(update, "\n".join(lines))
 
 
+# Doble toque en un botón de compra: se ignora el segundo si llega antes de TOGGLE_GUARD_S segundos
+TOGGLE_GUARD_S = 5
+_recent_toggles: dict[str, float] = {}
+
+
+def urgent_toggle_text(who: str, name: str, checked: bool) -> str:
+    if checked:
+        return f"✅ {esc(who)} compró: <b>{esc(name)}</b>"
+    return f"↩️ {esc(who)} desmarcó <b>{esc(name)}</b>: sigue pendiente para comprar"
+
+
 # ---------------------------------------------------------------- botones
 @guarded
 async def on_button(update: Update, ctx, m):
@@ -493,13 +506,21 @@ async def on_button(update: Update, ctx, m):
                 return
             view = _view_of(item)
             if action == "t":
+                # el bot puede tardar en responder; un segundo toque al mismo ítem no lo desmarca
+                now = time.monotonic()
+                last = _recent_toggles.get(iid)
+                if last and now - last < TOGGLE_GUARD_S:
+                    await q.answer("☑️ Ya quedó marcado" if item["checked"] else "Ya quedó desmarcado")
+                    return await edit(update, *render_list(*view))
+                _recent_toggles[iid] = now
+                for k in [k for k, v in _recent_toggles.items() if now - v > 60]:
+                    _recent_toggles.pop(k, None)
                 item = repo.toggle_item(iid, m.key)
                 act(m, "item", "checked" if item["checked"] else "unchecked", item["name"],
                     activity.list_label(item["list"], item["period"]), iid, activity.shop_view(item["list"], item["period"]))
                 await q.answer("☑️ Comprado" if item["checked"] else "Desmarcado")
-                if item["checked"] and item["list"] == "urgente":
-                    await notifier.send(config.partner_of(m.key),
-                                        f"✅ {esc(m.name)} compró: <b>{esc(item['name'])}</b>")
+                if item["list"] == "urgente":
+                    await notifier.send(config.partner_of(m.key), urgent_toggle_text(m.name, item["name"], item["checked"]))
             elif action == "x":
                 repo.delete_item(iid)
                 act(m, "item", "deleted", item["name"], activity.list_label(item["list"], item["period"]), iid,

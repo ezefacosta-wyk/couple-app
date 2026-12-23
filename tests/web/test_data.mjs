@@ -99,7 +99,8 @@ ok("compras y resumen");
 // avisos para el bot
 const pend = await store.query("activity", [["notified", "==", false]]);
 const types = pend.map((d) => d.notify.type).sort();
-assert.deepEqual(types, ["event", "event", "event", "moved_urgent", "low", "task_assigned", "task_done", "urgent"].sort(), types.join());
+assert.deepEqual(types, ["event", "event", "event", "moved_urgent", "low", "task_assigned", "task_done", "urgent", "bought"].sort(), types.join());
+assert.equal(pend.find((d) => d.notify.type === "bought").notify.target, "b");   // A compró lo urgente de B
 assert.equal(pend.find((d) => d.notify.type === "urgent").notify.target, "a");
 assert.equal(pend.find((d) => d.notify.type === "task_done").notify.target, "a");
 ok("avisos pendientes para Telegram");
